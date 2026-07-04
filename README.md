@@ -41,4 +41,9 @@ Cowork, so it runs in the cloud), create a scheduled task, daily 07:15 MYT:
 - Watchlist / news → edit `data/watchlist.json` / `data/news.json` in the repo
   (Cowork pushes them when the laptop is on; news items expire after 14 days).
 - Ticks/holds/comments made on the page live in that browser's localStorage.
-  Use "Copy status export for Claude" and paste into a Cowork chat to persist.
+  Use "Copy status export for Claude" and paste the exported JSON into a
+  Cowork/Claude Code chat - it merges the `statuses` map into
+  `data/status.json` in the repo. The next daily build reads that file and
+  bakes each decision's status/comment into the payload, so a hold/done set
+  on one device (or day) carries forward everywhere instead of resetting
+  to "open" each morning.

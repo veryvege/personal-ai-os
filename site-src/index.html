@@ -51,7 +51,12 @@ async function unlock(){
     render(JSON.parse(new TextDecoder().decode(pt)));
   }catch(e){document.getElementById('gate-err').textContent='Wrong passphrase (or payload missing).';}
 }
-const LS=id=>JSON.parse(localStorage.getItem('ac:'+id)||'{"status":"open","comment":""}');
+const LS=id=>{
+  const raw=localStorage.getItem('ac:'+id);
+  if(raw)return JSON.parse(raw);
+  const d0=(DATA&&DATA.decisions||[]).find(x=>x.id===id)||{};
+  return{status:d0.status||'open',comment:d0.comment||''};
+};
 const saveLS=(id,st)=>localStorage.setItem('ac:'+id,JSON.stringify(st));
 function setStatus(id,status){const st=LS(id);st.status=(st.status===status)?'open':status;st.ts=new Date().toISOString();saveLS(id,st);refresh();}
 function setComment(id,val){const st=LS(id);st.comment=val;st.ts=new Date().toISOString();saveLS(id,st);}
