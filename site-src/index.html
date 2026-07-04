@@ -1,0 +1,103 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Action Center</title>
+<style>
+:root{--bg:#0f1419;--card:#171d26;--line:#26303d;--txt:#e6edf3;--mut:#8b98a5;--pos:#3fb950;--neg:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;padding:18px;max-width:720px}
+h1{font-size:20px;margin:0 0 2px}.asof{color:var(--mut);font-size:12px;margin-bottom:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+section h2{font-size:14px;margin:0 0 10px}
+.item{border-radius:10px;padding:12px;margin:10px 0;font-size:14px;background:#10161e;border:1px solid var(--line)}
+.item.sev-high{border-left:4px solid #c0392b}.item.sev-medium{border-left:4px solid #d29922}.item.sev-info{border-left:4px solid #2a3a52}
+.item.done{opacity:.45}.item.hold{opacity:.7;border-style:dashed}
+.detail{color:#c8d2dc;margin-top:4px;font-size:13px}.meta{color:var(--mut);font-size:11px;margin-top:4px}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;margin-right:6px}
+.tag.h{background:#6e2b2b;color:#ffd7d3}.tag.m{background:#5c4a1e;color:#f0dfa8}.tag.i{background:#2a3a52;color:#bcd6f2}
+.tag.st{background:#26303d;color:#9fe0a8}
+.ctl{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{background:#1d2634;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer}
+button.active{background:#2a4a30;border-color:#3fb950}
+button.hold-btn.active{background:#5c4a1e;border-color:#d29922}
+textarea{width:100%;background:#0c1117;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:13px;margin-top:8px;min-height:34px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+a{color:var(--acc)} table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 6px;border-bottom:1px solid #1d242e;text-align:left}
+th{color:var(--mut);font-size:11px;text-transform:uppercase}
+#gate{max-width:420px;margin:80px auto;text-align:center}
+#gate input{width:100%;padding:12px;font-size:16px;background:#0c1117;color:var(--txt);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.card{background:#10161e;border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h3{margin:0 0 4px;font-size:11px;color:var(--mut)}.big{font-size:17px;font-weight:700}
+.disclaimer{color:var(--mut);font-size:11px;margin:10px 0}
+</style></head><body>
+<div id="gate"><h1>Action Center</h1><p style="color:var(--mut)">Enter passphrase to decrypt.</p>
+<input id="pw" type="password" placeholder="Passphrase" autocomplete="current-password">
+<button onclick="unlock()" style="padding:10px 24px;font-size:14px">Unlock</button>
+<p id="gate-err" class="neg"></p></div>
+<div id="app" style="display:none"></div>
+<script>
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(){
+  const pw=document.getElementById('pw').value;
+  try{
+    const enc=await (await fetch('payload.enc.json',{cache:'no-store'})).json();
+    const key=await crypto.subtle.deriveKey(
+      {name:'PBKDF2',salt:b64(enc.salt),iterations:200000,hash:'SHA-256'},
+      await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),
+      {name:'AES-GCM',length:256},false,['decrypt']);
+    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},key,b64(enc.ct));
+    sessionStorage.setItem('ac_pw',pw);
+    render(JSON.parse(new TextDecoder().decode(pt)));
+  }catch(e){document.getElementById('gate-err').textContent='Wrong passphrase (or payload missing).';}
+}
+const LS=id=>JSON.parse(localStorage.getItem('ac:'+id)||'{"status":"open","comment":""}');
+const saveLS=(id,st)=>localStorage.setItem('ac:'+id,JSON.stringify(st));
+function setStatus(id,status){const st=LS(id);st.status=(st.status===status)?'open':status;st.ts=new Date().toISOString();saveLS(id,st);refresh();}
+function setComment(id,val){const st=LS(id);st.comment=val;st.ts=new Date().toISOString();saveLS(id,st);}
+let DATA=null;
+function refresh(){render(DATA);}
+function exportStatus(){
+  const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+    if(k.startsWith('ac:'))out[k.slice(3)]=JSON.parse(localStorage.getItem(k));}
+  navigator.clipboard.writeText(JSON.stringify({exported:new Date().toISOString(),statuses:out},null,2));
+  alert('Status JSON copied - paste it to Claude to sync.');}
+function money(x){return x.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function render(d){
+  DATA=d;document.getElementById('gate').style.display='none';
+  const app=document.getElementById('app');app.style.display='block';
+  const sevTag={high:'<span class="tag h">DECIDE</span>',medium:'<span class="tag m">REVIEW</span>',info:'<span class="tag i">FYI</span>'};
+  const order={open:0,hold:1,done:2};
+  const decs=[...d.decisions].sort((a,b)=>{const sa=LS(a.id).status,sb=LS(b.id).status;
+    return order[sa]-order[sb]||({high:0,medium:1,info:2}[a.severity]-{high:0,medium:1,info:2}[b.severity]);});
+  const decHtml=decs.map(x=>{const st=LS(x.id);
+    return `<div class="item sev-${x.severity} ${st.status}">${sevTag[x.severity]||''}
+    ${st.status!=='open'?`<span class="tag st">${st.status.toUpperCase()}</span>`:''}<b>${x.title}</b>
+    <div class="detail">${x.detail||''}</div><div class="meta">${x.category}</div>
+    <div class="ctl">
+      <button class="${st.status==='done'?'active':''}" onclick="setStatus('${x.id}','done')">✓ Done</button>
+      <button class="hold-btn ${st.status==='hold'?'active':''}" onclick="setStatus('${x.id}','hold')">⏸ Hold</button>
+    </div>
+    <textarea placeholder="Comment..." onchange="setComment('${x.id}',this.value)">${st.comment||''}</textarea></div>`;}).join('');
+  const tp=d.today_pl_myr,tc=tp>=0?'pos':'neg';
+  const cats=Object.entries(d.categories).map(([k,v])=>{const c=v.pl>=0?'pos':'neg';const s=v.ccy==='USD'?'$':'RM';
+    return `<div class="card"><h3>${k.toUpperCase()}</h3><div class="big ${c}">${s} ${money(v.pl)} (${v.pl_pct>=0?'+':''}${v.pl_pct}%)</div></div>`;}).join('');
+  const news=(d.news||[]).map(n=>`<div class="item"><span class="tag i">${n.ticker}</span> <a href="${n.url}">${n.headline}</a>
+    <div class="detail">${n.why||''}</div><div class="meta">${n.date}</div></div>`).join('')||'<div class="detail">No recent news in last scan.</div>';
+  const wl=(d.watchlist||[]).map(w=>`<tr><td><b>${w.ticker}</b></td><td>${w.level}</td>
+    <td class="${w.triggered?'neg':''}">${w.status}</td></tr>`).join('');
+  app.innerHTML=`<h1>Action Center</h1><div class="asof">as of ${d.as_of} · USD/MYR ${d.usd_myr}</div>
+  <div class="disclaimer">Decision prompts and information only - nothing here is a recommendation to buy, sell, or move money.</div>
+  <section><h2>Daily brief</h2>
+  <div class="big">Net worth RM ${money(d.net_worth_myr)} <span class="${tc}">today ${tp>=0?'+':''}${money(tp)} (${d.today_pl_pct>=0?'+':''}${d.today_pl_pct}%)</span></div>
+  <div class="detail">Parked: ${d.parked_pct}% of net worth · USD exposure: ${d.usd_pct}%</div>
+  <div class="cards">${cats}</div></section>
+  <section><h2>Decisions (${decs.filter(x=>LS(x.id).status==='open').length} open)</h2>${decHtml}
+  <div class="ctl"><button onclick="exportStatus()">Copy status export for Claude</button></div></section>
+  <section><h2>News</h2>${news}</section>
+  <section><h2>Watchlist</h2><table><tr><th>Ticker</th><th>Alert</th><th>Status</th></tr>${wl}</table></section>`;
+}
+window.addEventListener('load',()=>{const pw=sessionStorage.getItem('ac_pw');
+  if(pw){document.getElementById('pw').value=pw;unlock();}});
+document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')unlock();});
+</script></body></html>

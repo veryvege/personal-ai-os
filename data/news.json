@@ -1,0 +1,18 @@
+{
+  "news": [
+    {
+      "ticker": "Z",
+      "headline": "\"Disgusted\": Zillow antitrust fight with Chicago MLS, Compass draws out fiery testimony from CEOs",
+      "url": "https://finance.yahoo.com/real-estate/articles/disgusted-zillow-antitrust-fight-chicago-233325028.html",
+      "date": "2026-07-03",
+      "why": "Direct litigation risk on your worst-performing position; outcome affects Zillow's listings-access model."
+    },
+    {
+      "ticker": "Z",
+      "headline": "Mortgage and refinance rates mostly higher again (Jul 3)",
+      "url": "https://finance.yahoo.com/personal-finance/mortgages/article/mortgage-and-refinance-interest-rates-today-friday-july-3-rates-mostly-higher-again-today-100000290.html",
+      "date": "2026-07-03",
+      "why": "Higher rates pressure US housing transaction volume - Zillow's core driver."
+    }
+  ]
+}

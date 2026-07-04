@@ -1,0 +1,8 @@
+{
+  "note": "Human-maintained watchlist. alert_below/alert_above in the ticker's native currency; action-scan raises an alert when the live price crosses them. Seed levels are PLACEHOLDERS - edit to your own.",
+  "watchlist": [
+    { "ticker": "VOO", "name": "Vanguard S&P 500 ETF", "owned": true, "alert_below": 650.00, "alert_above": null, "thesis": "PLACEHOLDER: core DCA target - alert on dips for extra lot" },
+    { "ticker": "Z", "name": "Zillow Group (C)", "owned": true, "alert_below": 30.00, "alert_above": null, "thesis": "PLACEHOLDER: near 52w low 29.23; antitrust trial overhang - review before averaging" },
+    { "ticker": "1023.KL", "name": "CIMB Group", "owned": true, "alert_below": null, "alert_above": 8.00, "thesis": "PLACEHOLDER: largest single position - alert near 52w high region" }
+  ]
+}
