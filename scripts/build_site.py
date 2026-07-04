@@ -59,6 +59,10 @@ def main():
         news = json.load(open("data/news.json")).get("news", [])
     except FileNotFoundError:
         news = []
+    try:
+        status_map = json.load(open("data/status.json"))
+    except FileNotFoundError:
+        status_map = {}
     now = datetime.now(MYT)
     as_of = now.isoformat(timespec="seconds")
     today = now.date()
@@ -109,10 +113,14 @@ def main():
     # ---- decisions: full (with amounts) and public (no amounts) ----
     decisions_full, decisions_pub = [], []
     def add(sev, cat_, ident, full_title, full_detail, pub_title):
+        st = status_map.get(ident, {})
+        extra = {"status": st["status"]} if st.get("status") else {}
+        if st.get("comment"):
+            extra["comment"] = st["comment"]
         decisions_full.append({"id": ident, "severity": sev, "category": cat_,
-                               "title": full_title, "detail": full_detail})
+                               "title": full_title, "detail": full_detail, **extra})
         decisions_pub.append({"id": ident, "severity": sev, "category": cat_,
-                              "title": pub_title})
+                              "title": pub_title, **extra})
 
     if parked_pct and parked_pct > DEPLOY_THRESHOLD_PCT:
         add("high", "Deployment", "deployment-parked",
